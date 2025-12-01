@@ -1,0 +1,64 @@
+<div id="visor" class="visor hidden">
+    <button onclick="cerrarVisor()" class="cerrar">Cerrar ✖</button>
+    {% if nombre %}
+    <h2 style="margin-top:0">{{ nombre }}</h2>
+    {% endif %}
+
+    <div id="visor-contenido">
+        {% if contenido %}
+            {{ contenido | safe }}
+        {% elif archivo %}
+            <!-- Intentar embeber el archivo (PDF/u otros). Fallback a enlace de descarga. -->
+            <div style="width:100%; height:80vh;">
+                <object data="{{ url_for('archivo', subpath=archivo) }}" type="application/pdf" width="100%" height="100%">
+                    <iframe src="{{ url_for('archivo', subpath=archivo) }}" width="100%" height="100%"></iframe>
+                </object>
+            </div>
+            <p>
+                <a href="{{ url_for('archivo', subpath=archivo) }}" target="_blank">Abrir archivo en nueva pestaña / descargar</a>
+            </p>
+        {% else %}
+            <p>No hay contenido para mostrar.</p>
+        {% endif %}
+    </div>
+</div>
+
+<style>
+.visor {
+    position: fixed;
+    top: 0;
+    right: -60%;
+    width: 60%;
+    height: 100%;
+    background: #fff;
+    box-shadow: -5px 0 20px rgba(0,0,0,0.3);
+    transition: 0.3s ease;
+    overflow-y: auto;
+    padding: 20px;
+    z-index: 9999;
+}
+.visor.visible {
+    right: 0;
+}
+.cerrar {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+}
+</style>
+
+<script>
+function abrirVisor() {
+    document.getElementById("visor").classList.add("visible");
+}
+function cerrarVisor() {
+    document.getElementById("visor").classList.remove("visible");
+}
+// Si la plantilla incluye contenido ya, abrir automáticamente
+document.addEventListener('DOMContentLoaded', function(){
+    var contenido = document.getElementById('visor-contenido');
+    if (contenido && contenido.innerHTML.trim().length>0) {
+        abrirVisor();
+    }
+});
+</script>

@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Drive PRO</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <script src="/static/drive.js" defer></script>
+</head>
+
+<body>
+
+    {% include 'sidebar.html' %}
+    {% include 'toolbar.html' %}
+
+    <div class="grid">
+        {% for item in items %}
+        <div class="item"
+             onclick="openItem('{{ item.url }}','{{ item.es_carpeta }}')"
+             oncontextmenu="openMenu(event,'{{ item.url }}')">
+
+             <img src="{{ item.icono }}" class="icono">
+             <p>{{ item.nombre }}</p>
+        </div>
+        {% endfor %}
+    </div>
+
+    {% include 'viewer.html' %}
+</body>
+</html>
