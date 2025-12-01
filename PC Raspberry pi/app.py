@@ -1,11 +1,15 @@
-from flask import Flask, render_template, send_from_directory, abort, send_file
+from flask import Flask, abort, render_template, request, send_file, url_for
 import os
+
 import mammoth
 
 app = Flask(__name__, static_url_path='/static')
 
 # *** Ruta REAL de tu USB ***
-ROOT_PATH = "A:/"
+# Permite configurar la ruta a través de la variable de entorno ROOT_PATH.
+# Si no existe, se crea de manera segura para evitar errores de arranque.
+ROOT_PATH = os.environ.get("ROOT_PATH", os.path.expanduser("~/drive_root"))
+os.makedirs(ROOT_PATH, exist_ok=True)
 
 # ===============================
 #   LISTAR ARCHIVOS / CARPETAS
@@ -70,6 +74,8 @@ def ver(subpath):
 def visor_archivo(subpath):
     # obtener ruta física y extensión
     ruta = safe_path(subpath)
+    if not os.path.exists(ruta):
+        abort(404)
     ext = subpath.split(".")[-1].lower()
 
     if ext in ["png", "jpg", "jpeg", "gif"]:
@@ -82,7 +88,8 @@ def visor_archivo(subpath):
         return render_template("visor_pdf.html", archivo=subpath)
 
     if ext == "txt":
-        return render_template("visor_txt.html", archivo=subpath)
+        contenido = read_text_file(ruta)
+        return render_template("visor_txt.html", archivo=subpath, content=contenido)
 
     if ext in ["doc", "docx"]:
         # soportar .docx mediante mammoth (si falla, informar)
@@ -97,12 +104,14 @@ def visor_archivo(subpath):
         return "Formato .doc no soportado", 415
 
     if ext in ["xls", "xlsx"]:
-        return render_template("visor_excel.html", archivo=subpath)
+        archivo_url = url_for("archivo", subpath=subpath, _external=True)
+        return render_template("visor_excel.html", archivo=subpath, archivo_url=archivo_url)
 
     if ext in ["ppt", "pptx"]:
-        return render_template("visor_ppt.html", archivo=subpath)
+        archivo_url = url_for("archivo", subpath=subpath, _external=True)
+        return render_template("visor_ppt.html", archivo=subpath, archivo_url=archivo_url)
 
-    return "Formato no soportado"
+    abort(415)
 
 
 # ===============================
@@ -113,7 +122,8 @@ def archivo(subpath):
     ruta = safe_path(subpath)
     if not os.path.exists(ruta):
         abort(404)
-    return send_file(ruta, as_attachment=False)
+    download = request.args.get("download")
+    return send_file(ruta, as_attachment=download == "1")
 
 
 # ---------------------
@@ -131,6 +141,16 @@ def safe_path(subpath: str) -> str:
     if not ruta.lower().startswith(root_norm.lower()):
         abort(403)
     return ruta
+
+
+def read_text_file(path: str, encoding: str = "utf-8") -> str:
+    """Return the text content of a file, handling decoding issues gracefully."""
+
+    try:
+        with open(path, "r", encoding=encoding, errors="replace") as f:
+            return f.read()
+    except OSError:
+        abort(404)
 
 
 if __name__ == "__main__":
