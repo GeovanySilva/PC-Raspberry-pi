@@ -16,12 +16,16 @@
         {% for item in items %}
         <div class="item"
              onclick="openItem('{{ item.url }}','{{ item.es_carpeta }}')"
-             oncontextmenu="openMenu(event,'{{ item.url }}')">
+             oncontextmenu="openMenu(event,'{{ item.url }}','{{ item.es_carpeta }}')">
 
              <img src="{{ item.icono }}" class="icono">
              <p>{{ item.nombre }}</p>
         </div>
         {% endfor %}
+    </div>
+
+    <div id="context-menu" class="context-menu">
+        <div id="context-menu-descargar" onclick="descargarSeleccion()">📥 Descargar</div>
     </div>
 
     {% include 'viewer.html' %}
